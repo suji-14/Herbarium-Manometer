@@ -215,9 +215,9 @@
   const spores = Array.from({ length: 24 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    r: 2.2 + Math.random() * 3.0,
-    vx: (Math.random() - 0.5) * 0.00035,
-    vy: (Math.random() - 0.5) * 0.00025,
+    r: 2.5 + Math.random() * 3.0,
+    vx: (Math.random() > 0.5 ? 1 : -1) * (0.00045 + Math.random() * 0.00045),
+    vy: (Math.random() > 0.5 ? 1 : -1) * (0.00025 + Math.random() * 0.00035),
     phase: Math.random() * Math.PI * 2
   }));
 
@@ -728,6 +728,14 @@
     if (tile.type === "tank") {
       drawSelectionRing(cx, cy, tile);
       drawBotanicalTank(cx, cy, tile, time);
+      if (tile.contaminated > 0) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(196, 113, 237, 0.85)";
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, cx - cellSize * 0.4, cy - cellSize * 0.4, cellSize * 0.8, cellSize * 0.8, 14);
+        ctx.stroke();
+        ctx.restore();
+      }
       return;
     }
 
