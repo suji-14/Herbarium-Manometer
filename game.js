@@ -197,7 +197,7 @@
   let gridOriginX = 0;
   let gridOriginY = 0;
 
-  // Ambient particles (pollen/light motes) & bubbles
+  // Ambient particles (pollen/light motes) & spore contamination particles
   const motes = Array.from({ length: 34 }, () => ({
     x: Math.random(),
     y: Math.random(),
@@ -205,6 +205,15 @@
     speedY: 0.00008 + Math.random() * 0.00018,
     drift: Math.random() * Math.PI * 2,
     alpha: 0.18 + Math.random() * 0.35
+  }));
+
+  const spores = Array.from({ length: 24 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 2.2 + Math.random() * 3.0,
+    vx: (Math.random() - 0.5) * 0.00035,
+    vy: (Math.random() - 0.5) * 0.00025,
+    phase: Math.random() * Math.PI * 2
   }));
 
   function loadLevel(idx) {
@@ -1077,6 +1086,35 @@
     context.closePath();
   }
 
+  function drawSporeContamination(time) {
+    ctx.save();
+    for (const s of spores) {
+      s.x += s.vx + Math.sin(time * 0.0012 + s.phase) * 0.00018;
+      s.y += s.vy + Math.cos(time * 0.001 + s.phase) * 0.00014;
+      if (s.x < -0.02) s.x = 1.02;
+      if (s.x > 1.02) s.x = -0.02;
+      if (s.y < -0.02) s.y = 1.02;
+      if (s.y > 1.02) s.y = -0.02;
+
+      const sx = s.x * viewW;
+      const sy = s.y * viewH;
+      const pulse = 0.65 + 0.35 * Math.sin(time * 0.004 + s.phase);
+
+      // Outer contamination halo
+      ctx.fillStyle = `rgba(196, 113, 237, ${0.18 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner spore core
+      ctx.fillStyle = `rgba(246, 185, 59, ${0.75 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   let lastTime = 0;
   function render(time) {
     const dt = lastTime ? time - lastTime : 16;
@@ -1095,6 +1133,7 @@
         drawPipeTile(tiles[r][c], time);
       }
     }
+    drawSporeContamination(time);
     requestAnimationFrame(render);
   }
 
