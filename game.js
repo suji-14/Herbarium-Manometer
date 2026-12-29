@@ -181,6 +181,7 @@
   let moves = 0;
   let levelComplete = false;
   let hoverCell = null;
+  let hoverControl = null; // { r, c, delta: -1 | 1 }
 
   // Layout metrics
   let viewW = 0;
@@ -331,16 +332,60 @@
     return null;
   }
 
+  function getTankControlCircles(tile) {
+    const cx = gridOriginX + tile.c * cellSize + cellSize / 2;
+    const cy = gridOriginY + tile.r * cellSize + cellSize / 2;
+    const btnR = Math.max(8, cellSize * 0.11);
+    const y = cy + cellSize * 0.31;
+    const offset = cellSize * 0.22;
+    return {
+      minus: { x: cx - offset, y, r: btnR },
+      plus: { x: cx + offset, y, r: btnR }
+    };
+  }
+
+  function findControlAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tile = tiles[r][c];
+        if (tile.type !== "tank" && tile.type !== "source") continue;
+        const ctrls = getTankControlCircles(tile);
+        if (Math.hypot(x - ctrls.minus.x, y - ctrls.minus.y) <= ctrls.minus.r + 3) {
+          return { r, c, delta: -5 };
+        }
+        if (Math.hypot(x - ctrls.plus.x, y - ctrls.plus.y) <= ctrls.plus.r + 3) {
+          return { r, c, delta: 5 };
+        }
+      }
+    }
+    return null;
+  }
+
   canvas.addEventListener("mousemove", (e) => {
-    hoverCell = getCellAt(e.clientX, e.clientY);
+    hoverControl = findControlAt(e.clientX, e.clientY);
+    hoverCell = hoverControl ? null : getCellAt(e.clientX, e.clientY);
   });
 
   canvas.addEventListener("mouseleave", () => {
     hoverCell = null;
+    hoverControl = null;
   });
 
   canvas.addEventListener("click", (e) => {
     if (levelComplete) return;
+
+    const ctrl = findControlAt(e.clientX, e.clientY);
+    if (ctrl) {
+      const tile = tiles[ctrl.r][ctrl.c];
+      const minPsi = 20;
+      const maxPsi = tile.type === "source" ? 100 : 90;
+      tile.targetPsi = Math.max(minPsi, Math.min(maxPsi, (tile.targetPsi || 60) + ctrl.delta));
+      return;
+    }
+
     const cell = getCellAt(e.clientX, e.clientY);
     if (!cell) return;
     const tile = tiles[cell.r][cell.c];
@@ -639,6 +684,7 @@
     ctx.fillText(`${Math.round(tile.psi)} PSI`, 0, r + 13);
 
     ctx.restore();
+    drawManometerControls(tile);
   }
 
   function drawBotanicalTank(cx, cy, tile, time) {
@@ -696,6 +742,40 @@
     // Mounted pressure gauge (manometer) on top-right of each tank
     drawTankPressureGauge(w * 0.34, -h * 0.34, Math.max(11, cellSize * 0.16), tile.pressure, tile.psi, time);
 
+    ctx.restore();
+    drawManometerControls(tile);
+  }
+
+  function drawManometerControls(tile) {
+    const ctrls = getTankControlCircles(tile);
+    const buttons = [
+      { ...ctrls.minus, label: "−", delta: -5 },
+      { ...ctrls.plus, label: "+", delta: 5 }
+    ];
+
+    ctx.save();
+    for (const btn of buttons) {
+      const isHover =
+        hoverControl &&
+        hoverControl.r === tile.r &&
+        hoverControl.c === tile.c &&
+        hoverControl.delta === btn.delta;
+
+      ctx.fillStyle = isHover ? "#d8b24c" : "rgba(18, 42, 34, 0.9)";
+      ctx.beginPath();
+      ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isHover ? "#fff2c2" : "#c99e32";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = isHover ? "#0b1914" : "#f0d27a";
+      ctx.font = `700 ${Math.max(11, Math.floor(btn.r * 1.35))}px "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(btn.label, btn.x, btn.y + 0.5);
+    }
     ctx.restore();
   }
 
