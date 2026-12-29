@@ -223,7 +223,8 @@
         targetPsi: cell.targetPsi || 60,
         powered: false,
         bloom: 0,
-        pressure: 0
+        pressure: 0, // normalized 0..1 for gauge needle
+        psi: 0       // live pressure in PSI
       }))
     );
 
@@ -582,6 +583,9 @@
   function drawSourceCistern(cx, cy, tile, time) {
     const r = cellSize * 0.38;
     const ports = getPorts(tile);
+    const targetPsi = tile.targetPsi || 80;
+    tile.psi += (targetPsi - tile.psi) * 0.05;
+    tile.pressure = Math.min(1, tile.psi / 100);
 
     // Draw outlet stub
     ctx.save();
@@ -618,7 +622,9 @@
     ctx.stroke();
 
     // Needle oscillating slightly with pressure
-    const needleAngle = -0.6 + Math.sin(time * 0.005) * 0.12;
+    const minAngle = Math.PI * 0.75;
+    const maxAngle = Math.PI * 2.1;
+    const needleAngle = minAngle + (maxAngle - minAngle) * tile.pressure + Math.sin(time * 0.005) * 0.06;
     ctx.strokeStyle = "#b83227";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -626,12 +632,24 @@
     ctx.lineTo(Math.cos(needleAngle) * r * 0.36, Math.sin(needleAngle) * r * 0.36);
     ctx.stroke();
 
+    // PSI readout on cistern
+    ctx.fillStyle = "#e8f5ee";
+    ctx.font = `600 ${Math.max(9, Math.floor(cellSize * 0.11))}px "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(tile.psi)} PSI`, 0, r + 13);
+
     ctx.restore();
   }
 
   function drawBotanicalTank(cx, cy, tile, time) {
+    const targetPsi = tile.powered ? (tile.targetPsi || 60) : 0;
+    // Pressure increases when connected, decreases when disconnected
+    const rate = tile.powered ? 0.045 : 0.035;
+    tile.psi += (targetPsi - tile.psi) * rate;
+    if (!tile.powered && tile.psi < 0.4) tile.psi = 0;
+
+    tile.pressure = Math.min(1, tile.psi / 80);
     tile.bloom += ((tile.powered ? 1 : 0) - tile.bloom) * 0.08;
-    tile.pressure += ((tile.powered ? 1 : 0) - tile.pressure) * 0.06;
     const ports = getPorts(tile);
     const w = cellSize * 0.72;
     const h = cellSize * 0.76;
@@ -676,12 +694,12 @@
     ctx.stroke();
 
     // Mounted pressure gauge (manometer) on top-right of each tank
-    drawTankPressureGauge(w * 0.34, -h * 0.34, Math.max(11, cellSize * 0.16), tile.pressure, time);
+    drawTankPressureGauge(w * 0.34, -h * 0.34, Math.max(11, cellSize * 0.16), tile.pressure, tile.psi, time);
 
     ctx.restore();
   }
 
-  function drawTankPressureGauge(gx, gy, radius, pressureRatio, time) {
+  function drawTankPressureGauge(gx, gy, radius, pressureRatio, psi, time) {
     ctx.save();
     ctx.translate(gx, gy);
 
@@ -695,7 +713,7 @@
     ctx.stroke();
 
     // Pressure arc (low -> optimal)
-    ctx.strokeStyle = pressureRatio > 0.5 ? "#2ecc71" : "#95a5a6";
+    ctx.strokeStyle = pressureRatio > 0.5 ? "#2ecc71" : pressureRatio > 0.15 ? "#f39c12" : "#95a5a6";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.72, Math.PI * 0.75, Math.PI * 2.25);
@@ -704,7 +722,7 @@
     // Animated needle
     const minAngle = Math.PI * 0.75;
     const maxAngle = Math.PI * 2.1;
-    const jitter = pressureRatio > 0.2 ? Math.sin(time * 0.008) * 0.04 : 0;
+    const jitter = pressureRatio > 0.15 ? Math.sin(time * 0.008) * 0.04 : 0;
     const angle = minAngle + (maxAngle - minAngle) * pressureRatio + jitter;
 
     ctx.strokeStyle = "#b83227";
@@ -719,6 +737,12 @@
     ctx.beginPath();
     ctx.arc(0, 0, 2, 0, Math.PI * 2);
     ctx.fill();
+
+    // Live PSI readout below gauge
+    ctx.fillStyle = pressureRatio > 0.5 ? "#7cfccb" : "#c8d6ce";
+    ctx.font = `600 ${Math.max(8, Math.floor(radius * 0.65))}px "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(psi)}`, 0, radius + 10);
 
     ctx.restore();
   }
