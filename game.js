@@ -39,12 +39,12 @@
       cols: 6,
       grid: [
         [
-          { type: "source", fixed: true, ports: [1] },
-          { type: "elbow", rot: 0 },
+          { type: "source", fixed: true, ports: [1], targetPsi: 80 },
+          { type: "tee", rot: 1 },
           { type: "straight", rot: 1 },
           { type: "tee", rot: 2 },
           { type: "straight", rot: 1 },
-          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid" }
+          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid", targetPsi: 60 }
         ],
         [
           { type: "empty" },
@@ -58,15 +58,15 @@
           { type: "empty" },
           { type: "elbow", rot: 3 },
           { type: "straight", rot: 0 },
-          { type: "elbow", rot: 0 },
+          { type: "tee", rot: 0 },
           { type: "straight", rot: 0 },
-          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern" }
+          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern", targetPsi: 55 }
         ],
         [
           { type: "empty" },
           { type: "empty" },
           { type: "empty" },
-          { type: "empty" },
+          { type: "tank", fixed: true, ports: [0], plant: "lotus", label: "Dew Lotus", targetPsi: 50 },
           { type: "empty" },
           { type: "empty" }
         ]
@@ -220,8 +220,10 @@
         customPorts: cell.ports || null,
         plant: cell.plant || "fern",
         label: cell.label || "",
+        targetPsi: cell.targetPsi || 60,
         powered: false,
-        bloom: 0
+        bloom: 0,
+        pressure: 0
       }))
     );
 
@@ -629,6 +631,7 @@
 
   function drawBotanicalTank(cx, cy, tile, time) {
     tile.bloom += ((tile.powered ? 1 : 0) - tile.bloom) * 0.08;
+    tile.pressure += ((tile.powered ? 1 : 0) - tile.pressure) * 0.06;
     const ports = getPorts(tile);
     const w = cellSize * 0.72;
     const h = cellSize * 0.76;
@@ -671,6 +674,51 @@
     ctx.moveTo(-w / 2 + 7, -h / 2 + 10);
     ctx.lineTo(-w / 2 + 7, h / 2 - 12);
     ctx.stroke();
+
+    // Mounted pressure gauge (manometer) on top-right of each tank
+    drawTankPressureGauge(w * 0.34, -h * 0.34, Math.max(11, cellSize * 0.16), tile.pressure, time);
+
+    ctx.restore();
+  }
+
+  function drawTankPressureGauge(gx, gy, radius, pressureRatio, time) {
+    ctx.save();
+    ctx.translate(gx, gy);
+
+    // Brass bezel
+    ctx.fillStyle = "#f5efe0";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#c99e32";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Pressure arc (low -> optimal)
+    ctx.strokeStyle = pressureRatio > 0.5 ? "#2ecc71" : "#95a5a6";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.72, Math.PI * 0.75, Math.PI * 2.25);
+    ctx.stroke();
+
+    // Animated needle
+    const minAngle = Math.PI * 0.75;
+    const maxAngle = Math.PI * 2.1;
+    const jitter = pressureRatio > 0.2 ? Math.sin(time * 0.008) * 0.04 : 0;
+    const angle = minAngle + (maxAngle - minAngle) * pressureRatio + jitter;
+
+    ctx.strokeStyle = "#b83227";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle) * radius * 0.68, Math.sin(angle) * radius * 0.68);
+    ctx.stroke();
+
+    // Center pin
+    ctx.fillStyle = "#5a4210";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
