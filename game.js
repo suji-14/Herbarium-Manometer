@@ -3,6 +3,9 @@
   const ctx = canvas.getContext("2d");
 
   const levelNameEl = document.getElementById("level-name");
+  const scoreValueEl = document.getElementById("score-value");
+  const balancedTanksCountEl = document.getElementById("balanced-tanks-count");
+  const tankPressuresEl = document.getElementById("tank-pressures");
   const hydratedCountEl = document.getElementById("hydrated-count");
   const balanceStatusEl = document.getElementById("balance-status");
   const tideCountdownEl = document.getElementById("tide-countdown");
@@ -187,6 +190,7 @@
   let rows = 0;
   let cols = 0;
   let moves = 0;
+  let score = 0;
   let levelComplete = false;
   let hoverCell = null;
   let hoverControl = null; // { r, c, delta: -1 | 1 }
@@ -394,8 +398,10 @@
 
     if (allConnected && balanced && !levelComplete) {
       levelComplete = true;
+      score += Math.max(100, 500 - moves * 10);
+      scoreValueEl.textContent = String(score);
       setTimeout(() => {
-        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — Balanced in ${moves} rotations.`;
+        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — Balanced in ${moves} rotations. Score: ${score}`;
         victoryBanner.classList.remove("hidden");
       }, 450);
     }
@@ -1169,6 +1175,26 @@
     }
   }
 
+  function updateTankHudReadout() {
+    const tankList = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (tiles[r][c].type === "tank") tankList.push(tiles[r][c]);
+      }
+    }
+    if (tankList.length === 0) return;
+
+    const avgPsi = tankList.reduce((sum, t) => sum + t.psi, 0) / tankList.length;
+    let balancedCount = 0;
+    const parts = tankList.map((t, i) => {
+      if (t.powered && Math.abs(t.psi - avgPsi) <= 5) balancedCount++;
+      return `T${i + 1}:${Math.round(t.psi)}`;
+    });
+
+    balancedTanksCountEl.textContent = `${balancedCount} / ${tankList.length}`;
+    tankPressuresEl.textContent = parts.join(" · ");
+  }
+
   let lastTime = 0;
   function render(time) {
     const dt = lastTime ? time - lastTime : 16;
@@ -1192,6 +1218,7 @@
       }
     }
     drawSporeContamination(time);
+    updateTankHudReadout();
     requestAnimationFrame(render);
   }
 
