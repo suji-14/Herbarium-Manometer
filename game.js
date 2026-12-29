@@ -240,7 +240,7 @@
     moves = 0;
     levelComplete = false;
     levelFailed = false;
-    levelTimeRemaining = (150 + currentLevelIdx * 30) * 1000;
+    levelTimeRemaining = 60 * 1000;
     victoryBanner.classList.add("hidden");
 
     tiles = def.grid.map((row, r) =>
