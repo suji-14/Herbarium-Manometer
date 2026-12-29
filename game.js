@@ -248,6 +248,38 @@
     return list;
   }
 
+  function getConnectedTanks(startR, startC) {
+    const visited = new Set();
+    const queue = [{ r: startR, c: startC }];
+    const connected = [];
+    visited.add(`${startR},${startC}`);
+
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      const tile = tiles[curr.r][curr.c];
+      if ((tile.type === "tank" || tile.type === "source") && !(curr.r === startR && curr.c === startC)) {
+        connected.push(tile);
+      }
+
+      const ports = getPorts(tile);
+      for (const dir of ports) {
+        const { dr, dc, opp } = DIRS[dir];
+        const nr = curr.r + dr;
+        const nc = curr.c + dc;
+        const key = `${nr},${nc}`;
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || visited.has(key)) continue;
+
+        const next = tiles[nr][nc];
+        if (next.type === "empty") continue;
+        if (getPorts(next).includes(opp)) {
+          visited.add(key);
+          queue.push({ r: nr, c: nc });
+        }
+      }
+    }
+    return connected;
+  }
+
   function adjustTankPressure(r, c, delta) {
     const tile = tiles[r][c];
     if (!tile || (tile.type !== "tank" && tile.type !== "source")) return;
@@ -255,6 +287,14 @@
     const maxPsi = tile.type === "source" ? 100 : 90;
     tile.targetPsi = Math.max(minPsi, Math.min(maxPsi, (tile.targetPsi || 60) + delta));
     selectedTank = { r, c };
+
+    // Propagate pressure change to all tanks connected via pipes
+    const neighbors = getConnectedTanks(r, c);
+    const sharedDelta = Math.round(delta * 0.6);
+    for (const nTile of neighbors) {
+      const nMax = nTile.type === "source" ? 100 : 90;
+      nTile.targetPsi = Math.max(minPsi, Math.min(nMax, (nTile.targetPsi || 60) + sharedDelta));
+    }
   }
 
   function getPorts(tile) {
