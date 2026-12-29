@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herbarium Manometer — Botanical Conservatory Puzzle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="conservatory-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true">🌿</span>
+        <div>
+          <h1>Herbarium Manometer</h1>
+          <p class="subtitle">Botanical Glass Conservatory</p>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Conservatory</span>
+          <span id="level-name" class="stat-value">I · Sunlit Atrium</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Hydrated</span>
+          <span id="hydrated-count" class="stat-value">0 / 2</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Moves</span>
+          <span id="move-count" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="prev-level-btn" class="brass-btn" title="Previous Conservatory">◀</button>
+        <button id="reset-btn" class="brass-btn">Reset</button>
+        <button id="next-level-btn" class="brass-btn" title="Next Conservatory">▶</button>
+      </div>
+    </header>
+
+    <main class="canvas-stage">
+      <canvas id="conservatory-canvas"></canvas>
+
+      <div id="victory-banner" class="victory-banner hidden" role="status" aria-live="polite">
+        <div class="victory-card">
+          <span class="victory-icon">🌺</span>
+          <h2>Conservatory Flourishing</h2>
+          <p id="victory-summary">All botanical specimens hydrated.</p>
+          <button id="continue-btn" class="brass-btn primary">Next Conservatory</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="instruction-bar">
+      <span>Click any brass-glass pipe junction to rotate 90°</span>
+      <span class="dot">•</span>
+      <span>Route nutrient solution from the pressurized cistern to every botanical tank</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
