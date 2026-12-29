@@ -21,7 +21,12 @@
   const tideBtn = document.getElementById("tide-btn");
   const resetBtn = document.getElementById("reset-btn");
   const nextLevelBtn = document.getElementById("next-level-btn");
+  const menuBtn = document.getElementById("menu-btn");
+  const mainMenu = document.getElementById("main-menu");
+  const startGameBtn = document.getElementById("start-game-btn");
   const continueBtn = document.getElementById("continue-btn");
+  const overlayRestartBtn = document.getElementById("overlay-restart-btn");
+  const overlayMenuBtn = document.getElementById("overlay-menu-btn");
 
   // Directions: 0 = North, 1 = East, 2 = South, 3 = West
   const DIRS = [
@@ -194,6 +199,7 @@
   let cols = 0;
   let moves = 0;
   let score = 0;
+  let gameStarted = false;
   let levelComplete = false;
   let levelFailed = false;
   let levelTimeRemaining = 90000;
@@ -588,6 +594,22 @@
     recomputeFlow();
   }
 
+  startGameBtn.addEventListener("click", () => {
+    gameStarted = true;
+    mainMenu.classList.add("hidden");
+    loadLevel(0);
+  });
+  menuBtn.addEventListener("click", () => {
+    gameStarted = false;
+    victoryBanner.classList.add("hidden");
+    mainMenu.classList.remove("hidden");
+  });
+  overlayRestartBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
+  overlayMenuBtn.addEventListener("click", () => {
+    gameStarted = false;
+    victoryBanner.classList.add("hidden");
+    mainMenu.classList.remove("hidden");
+  });
   tideBtn.addEventListener("click", toggleTideCurrent);
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   nextLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
@@ -1230,7 +1252,7 @@
   function render(time) {
     const dt = lastTime ? time - lastTime : 16;
     lastTime = time;
-    if (!levelComplete && !levelFailed) {
+    if (gameStarted && !levelComplete && !levelFailed) {
       levelTimeRemaining = Math.max(0, levelTimeRemaining - dt);
       levelTimerEl.textContent = `${Math.ceil(levelTimeRemaining / 1000)}s`;
       if (levelTimeRemaining <= 0) {

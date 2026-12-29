@@ -63,20 +63,34 @@
       <div class="hud-controls">
         <button id="tide-btn" class="brass-btn" title="Toggle Tide Current Direction (T)">Tide: Flood →</button>
         <button id="prev-level-btn" class="brass-btn" title="Previous Conservatory">◀</button>
-        <button id="reset-btn" class="brass-btn">Reset</button>
+        <button id="reset-btn" class="brass-btn">Restart</button>
         <button id="next-level-btn" class="brass-btn" title="Next Conservatory">▶</button>
+        <button id="menu-btn" class="brass-btn" title="Return to Main Menu">Menu</button>
       </div>
     </header>
 
     <main class="canvas-stage">
       <canvas id="conservatory-canvas"></canvas>
 
+      <div id="main-menu" class="victory-banner" role="dialog" aria-label="Main Menu">
+        <div class="victory-card">
+          <span class="victory-icon">🌿</span>
+          <h2>Herbarium Manometer</h2>
+          <p>Route nutrient pipes, balance tank pressures, and guard the glass conservatory against shifting tides and drifting spores.</p>
+          <button id="start-game-btn" class="brass-btn primary">Start Game</button>
+        </div>
+      </div>
+
       <div id="victory-banner" class="victory-banner hidden" role="status" aria-live="polite">
         <div class="victory-card">
           <span id="outcome-icon" class="victory-icon">🌺</span>
           <h2 id="outcome-title">Conservatory Flourishing</h2>
           <p id="victory-summary">All botanical specimens hydrated.</p>
-          <button id="continue-btn" class="brass-btn primary">Next Conservatory</button>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button id="continue-btn" class="brass-btn primary">Next Level</button>
+            <button id="overlay-restart-btn" class="brass-btn">Restart</button>
+            <button id="overlay-menu-btn" class="brass-btn">Main Menu</button>
+          </div>
         </div>
       </div>
     </main>
