@@ -95,7 +95,7 @@
         [
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [2], plant: "lotus", label: "Glass Lotus", targetPsi: 75 },
+          { type: "tank", fixed: true, ports: [2], plant: "lotus", label: "Glass Lotus", targetPsi: 65 },
           { type: "empty" },
           { type: "empty" },
           { type: "empty" }
@@ -114,7 +114,7 @@
           { type: "straight", rot: 1 },
           { type: "empty" },
           { type: "tee", rot: 3 },
-          { type: "tank", fixed: true, ports: [3], plant: "pitcher", label: "Nepenthes", targetPsi: 40 }
+          { type: "tank", fixed: true, ports: [3], plant: "pitcher", label: "Nepenthes", targetPsi: 50 }
         ],
         [
           { type: "empty" },
@@ -127,7 +127,7 @@
         [
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [0], plant: "orchid", label: "Velvet Orchid", targetPsi: 65 },
+          { type: "tank", fixed: true, ports: [0], plant: "orchid", label: "Velvet Orchid", targetPsi: 60 },
           { type: "empty" },
           { type: "empty" },
           { type: "empty" }
@@ -324,7 +324,7 @@
 
     // Propagate pressure change to all tanks connected via pipes
     const neighbors = getConnectedTanks(r, c);
-    const sharedDelta = Math.round(delta * 0.6);
+    const sharedDelta = Math.round(delta * 0.3);
     for (const nTile of neighbors) {
       const nMax = nTile.type === "source" ? 100 : 90;
       nTile.targetPsi = Math.max(minPsi, Math.min(nMax, (nTile.targetPsi || 60) + sharedDelta));
@@ -445,7 +445,7 @@
     if (tankPsis.length === 0) return false;
     const minPsi = Math.min(...tankPsis);
     const maxPsi = Math.max(...tankPsis);
-    return maxPsi - minPsi <= 15;
+    return maxPsi - minPsi <= 20;
   }
 
   function resizeCanvas() {
@@ -1174,7 +1174,7 @@
       if (t.psi >= 98) {
         triggerGameOver(`Tank ${i + 1} (${t.label}) burst from extreme overpressure!`);
       }
-      if (t.powered && t.psi >= 20 && t.psi <= 85 && Math.abs(t.psi - avgPsi) <= 15) balancedCount++;
+      if (t.powered && t.psi >= 20 && t.psi <= 85 && Math.abs(t.psi - avgPsi) <= 20) balancedCount++;
       return `T${i + 1}:${Math.round(t.psi)}`;
     });
 
