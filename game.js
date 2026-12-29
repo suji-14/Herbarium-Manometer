@@ -208,7 +208,7 @@
   let selectedTank = null; // { r, c }
   let tideDir = 1; // 1 = Flood (forward), -1 = Ebb (reverse)
   let tideTimer = 0;
-  const TIDE_CYCLE_MS = 10000; // 10s per Flood / Ebb cycle
+  const TIDE_CYCLE_MS = 18000; // 18s per Flood / Ebb cycle (kid-friendly)
 
   // Layout metrics
   let viewW = 0;
@@ -244,7 +244,7 @@
     moves = 0;
     levelComplete = false;
     levelFailed = false;
-    levelTimeRemaining = (90 + currentLevelIdx * 30) * 1000;
+    levelTimeRemaining = (150 + currentLevelIdx * 30) * 1000;
     victoryBanner.classList.add("hidden");
 
     tiles = def.grid.map((row, r) =>
@@ -441,7 +441,7 @@
         if (t.type === "tank") {
           if (!t.powered) return false;
           const psi = t.targetPsi || 60;
-          if (psi < 30 || psi > 80) return false; // Must maintain safe pressure
+          if (psi < 20 || psi > 85) return false; // Wide, kid-friendly safe pressure
           tankPsis.push(psi);
         }
       }
@@ -449,7 +449,7 @@
     if (tankPsis.length === 0) return false;
     const minPsi = Math.min(...tankPsis);
     const maxPsi = Math.max(...tankPsis);
-    return maxPsi - minPsi <= 5;
+    return maxPsi - minPsi <= 15;
   }
 
   function resizeCanvas() {
@@ -935,11 +935,11 @@
   }
 
   function drawBotanicalTank(cx, cy, tile, time) {
-    // Flood pushes pressure into connected tanks; Ebb draws water/pressure back in reverse
-    let targetPsi = tile.powered ? (tideDir === 1 ? (tile.targetPsi || 60) : 15) : 0;
-    // Spore contamination disrupts pressure stability
+    // Flood pushes pressure into connected tanks; Ebb gently lowers it
+    let targetPsi = tile.powered ? (tideDir === 1 ? (tile.targetPsi || 60) : 35) : 0;
+    // Spore contamination gently disturbs pressure stability
     if (tile.contaminated > 0) {
-      targetPsi = Math.max(10, targetPsi - 22);
+      targetPsi = Math.max(20, targetPsi - 10);
     }
     const rate = tile.powered ? (tideDir === 1 ? 0.045 : 0.025) : 0.035;
     tile.psi += (targetPsi - tile.psi) * rate;
@@ -1237,10 +1237,10 @@
     const avgPsi = tankList.reduce((sum, t) => sum + t.psi, 0) / tankList.length;
     let balancedCount = 0;
     const parts = tankList.map((t, i) => {
-      if (t.psi >= 92) {
+      if (t.psi >= 98) {
         triggerGameOver(`Tank ${i + 1} (${t.label}) burst from extreme overpressure!`);
       }
-      if (t.powered && t.psi >= 30 && t.psi <= 80 && Math.abs(t.psi - avgPsi) <= 5) balancedCount++;
+      if (t.powered && t.psi >= 20 && t.psi <= 85 && Math.abs(t.psi - avgPsi) <= 15) balancedCount++;
       return `T${i + 1}:${Math.round(t.psi)}`;
     });
 
