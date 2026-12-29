@@ -40,6 +40,7 @@
     {
       name: "Level 1 · Tutorial Room",
       sporesActive: false,
+      tideActive: false,
       rows: 4,
       cols: 6,
       grid: [
@@ -78,20 +79,22 @@
       ]
     },
     {
-      name: "II · Orchid Alcove",
+      name: "Level 2 · Orchid Alcove",
+      sporesActive: true,
+      tideActive: true,
       rows: 5,
       cols: 6,
       grid: [
         [
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [2], plant: "lotus", label: "Glass Lotus" },
+          { type: "tank", fixed: true, ports: [2], plant: "lotus", label: "Glass Lotus", targetPsi: 75 },
           { type: "empty" },
           { type: "empty" },
           { type: "empty" }
         ],
         [
-          { type: "source", fixed: true, ports: [1] },
+          { type: "source", fixed: true, ports: [1], targetPsi: 80 },
           { type: "tee", rot: 1 },
           { type: "cross", rot: 0 },
           { type: "straight", rot: 0 },
@@ -104,7 +107,7 @@
           { type: "straight", rot: 1 },
           { type: "empty" },
           { type: "tee", rot: 3 },
-          { type: "tank", fixed: true, ports: [3], plant: "pitcher", label: "Nepenthes" }
+          { type: "tank", fixed: true, ports: [3], plant: "pitcher", label: "Nepenthes", targetPsi: 40 }
         ],
         [
           { type: "empty" },
@@ -117,7 +120,7 @@
         [
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [0], plant: "orchid", label: "Velvet Orchid" },
+          { type: "tank", fixed: true, ports: [0], plant: "orchid", label: "Velvet Orchid", targetPsi: 65 },
           { type: "empty" },
           { type: "empty" },
           { type: "empty" }
@@ -1162,12 +1165,16 @@
   function render(time) {
     const dt = lastTime ? time - lastTime : 16;
     lastTime = time;
-    tideTimer += dt;
-    if (tideTimer >= TIDE_CYCLE_MS) {
-      toggleTideCurrent();
+    if (LEVELS[currentLevelIdx].tideActive !== false) {
+      tideTimer += dt;
+      if (tideTimer >= TIDE_CYCLE_MS) {
+        toggleTideCurrent();
+      }
+      const remainingSec = Math.max(0, (TIDE_CYCLE_MS - tideTimer) / 1000);
+      tideCountdownEl.textContent = `${remainingSec.toFixed(1)}s`;
+    } else {
+      tideCountdownEl.textContent = "Steady";
     }
-    const remainingSec = Math.max(0, (TIDE_CYCLE_MS - tideTimer) / 1000);
-    tideCountdownEl.textContent = `${remainingSec.toFixed(1)}s`;
 
     drawConservatoryBackground(time);
     drawPuzzleTray();
