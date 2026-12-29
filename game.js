@@ -53,21 +53,19 @@
       sporesActive: false,
       tideActive: false,
       rows: 4,
-      cols: 6,
+      cols: 5,
       grid: [
         [
           { type: "source", fixed: true, ports: [1], targetPsi: 80 },
           { type: "tee", rot: 1 },
           { type: "straight", rot: 1 },
-          { type: "tee", rot: 2 },
           { type: "straight", rot: 1 },
-          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid", targetPsi: 70 }
+          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid", targetPsi: 65 }
         ],
         [
           { type: "empty" },
           { type: "straight", rot: 0 },
           { type: "empty" },
-          { type: "straight", rot: 0 },
           { type: "empty" },
           { type: "empty" }
         ],
@@ -75,15 +73,13 @@
           { type: "empty" },
           { type: "elbow", rot: 0 },
           { type: "straight", rot: 1 },
-          { type: "tee", rot: 0 },
           { type: "straight", rot: 1 },
-          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern", targetPsi: 50 }
+          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern", targetPsi: 55 }
         ],
         [
           { type: "empty" },
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [0], plant: "lotus", label: "Dew Lotus", targetPsi: 60 },
           { type: "empty" },
           { type: "empty" }
         ]
@@ -465,7 +461,7 @@
     const padY = 56;
     const maxW = Math.max(200, viewW - padX * 2);
     const maxH = Math.max(200, viewH - padY * 2);
-    cellSize = Math.floor(Math.min(maxW / cols, maxH / rows, 118));
+    cellSize = Math.floor(Math.min(maxW / cols, maxH / rows, 138));
     gridOriginX = Math.floor((viewW - cellSize * cols) / 2);
     gridOriginY = Math.floor((viewH - cellSize * rows) / 2);
   }
@@ -482,41 +478,9 @@
     return null;
   }
 
-  function getTankControlCircles(tile) {
-    const cx = gridOriginX + tile.c * cellSize + cellSize / 2;
-    const cy = gridOriginY + tile.r * cellSize + cellSize / 2;
-    const btnR = Math.max(8, cellSize * 0.11);
-    const y = cy + cellSize * 0.31;
-    const offset = cellSize * 0.22;
-    return {
-      minus: { x: cx - offset, y, r: btnR },
-      plus: { x: cx + offset, y, r: btnR }
-    };
-  }
-
-  function findControlAt(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const tile = tiles[r][c];
-        if (tile.type !== "tank" && tile.type !== "source") continue;
-        const ctrls = getTankControlCircles(tile);
-        if (Math.hypot(x - ctrls.minus.x, y - ctrls.minus.y) <= ctrls.minus.r + 3) {
-          return { r, c, delta: -5 };
-        }
-        if (Math.hypot(x - ctrls.plus.x, y - ctrls.plus.y) <= ctrls.plus.r + 3) {
-          return { r, c, delta: 5 };
-        }
-      }
-    }
-    return null;
-  }
-
   canvas.addEventListener("mousemove", (e) => {
-    hoverControl = findControlAt(e.clientX, e.clientY);
-    hoverCell = hoverControl ? null : getCellAt(e.clientX, e.clientY);
+    hoverControl = null;
+    hoverCell = getCellAt(e.clientX, e.clientY);
   });
 
   canvas.addEventListener("mouseleave", () => {
@@ -525,19 +489,13 @@
   });
 
   canvas.addEventListener("click", (e) => {
-    if (levelComplete) return;
-
-    const ctrl = findControlAt(e.clientX, e.clientY);
-    if (ctrl) {
-      adjustTankPressure(ctrl.r, ctrl.c, ctrl.delta);
-      return;
-    }
+    if (levelComplete || levelFailed) return;
 
     const cell = getCellAt(e.clientX, e.clientY);
     if (!cell) return;
     const tile = tiles[cell.r][cell.c];
     if (tile.type === "tank" || tile.type === "source") {
-      selectedTank = { r: cell.r, c: cell.c };
+      adjustTankPressure(cell.r, cell.c, 5);
       return;
     }
     if (tile.fixed || tile.type === "empty") return;
@@ -547,6 +505,17 @@
     moves++;
     moveCountEl.textContent = String(moves);
     recomputeFlow();
+  });
+
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (levelComplete || levelFailed) return;
+    const cell = getCellAt(e.clientX, e.clientY);
+    if (!cell) return;
+    const tile = tiles[cell.r][cell.c];
+    if (tile.type === "tank" || tile.type === "source") {
+      adjustTankPressure(cell.r, cell.c, -5);
+    }
   });
 
   window.addEventListener("keydown", (e) => {
@@ -948,8 +917,8 @@
     tile.pressure = Math.min(1, tile.psi / 80);
     tile.bloom += ((tile.powered ? 1 : 0) - tile.bloom) * 0.08;
     const ports = getPorts(tile);
-    const w = cellSize * 0.72;
-    const h = cellSize * 0.76;
+    const w = cellSize * 0.84;
+    const h = cellSize * 0.86;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -1001,40 +970,6 @@
       time
     );
 
-    ctx.restore();
-    drawManometerControls(tile);
-  }
-
-  function drawManometerControls(tile) {
-    const ctrls = getTankControlCircles(tile);
-    const buttons = [
-      { ...ctrls.minus, label: "−", delta: -5 },
-      { ...ctrls.plus, label: "+", delta: 5 }
-    ];
-
-    ctx.save();
-    for (const btn of buttons) {
-      const isHover =
-        hoverControl &&
-        hoverControl.r === tile.r &&
-        hoverControl.c === tile.c &&
-        hoverControl.delta === btn.delta;
-
-      ctx.fillStyle = isHover ? "#d8b24c" : "rgba(18, 42, 34, 0.9)";
-      ctx.beginPath();
-      ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = isHover ? "#fff2c2" : "#c99e32";
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.fillStyle = isHover ? "#0b1914" : "#f0d27a";
-      ctx.font = `700 ${Math.max(11, Math.floor(btn.r * 1.35))}px "Segoe UI", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(btn.label, btn.x, btn.y + 0.5);
-    }
     ctx.restore();
   }
 
