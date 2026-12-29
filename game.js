@@ -186,6 +186,8 @@
   let hoverControl = null; // { r, c, delta: -1 | 1 }
   let selectedTank = null; // { r, c }
   let tideDir = 1; // 1 = Flood (forward), -1 = Ebb (reverse)
+  let tideTimer = 0;
+  const TIDE_CYCLE_MS = 10000; // 10s per Flood / Ebb cycle
 
   // Layout metrics
   let viewW = 0;
@@ -537,6 +539,7 @@
 
   function toggleTideCurrent() {
     tideDir = tideDir === 1 ? -1 : 1;
+    tideTimer = 0;
     tideBtn.textContent = tideDir === 1 ? "Tide: Flood →" : "Tide: Ebb ←";
     recomputeFlow();
   }
@@ -852,9 +855,9 @@
   }
 
   function drawBotanicalTank(cx, cy, tile, time) {
-    const targetPsi = tile.powered ? (tile.targetPsi || 60) : 0;
-    // Pressure increases when connected, decreases when disconnected
-    const rate = tile.powered ? 0.045 : 0.035;
+    // Flood pushes pressure into connected tanks; Ebb draws water/pressure back in reverse
+    const targetPsi = tile.powered ? (tideDir === 1 ? (tile.targetPsi || 60) : 15) : 0;
+    const rate = tile.powered ? (tideDir === 1 ? 0.045 : 0.025) : 0.035;
     tile.psi += (targetPsi - tile.psi) * rate;
     if (!tile.powered && tile.psi < 0.4) tile.psi = 0;
 
@@ -1073,7 +1076,15 @@
     context.closePath();
   }
 
+  let lastTime = 0;
   function render(time) {
+    const dt = lastTime ? time - lastTime : 16;
+    lastTime = time;
+    tideTimer += dt;
+    if (tideTimer >= TIDE_CYCLE_MS) {
+      toggleTideCurrent();
+    }
+
     drawConservatoryBackground(time);
     drawPuzzleTray();
     for (let r = 0; r < rows; r++) {
