@@ -5,6 +5,7 @@
   const levelNameEl = document.getElementById("level-name");
   const hydratedCountEl = document.getElementById("hydrated-count");
   const balanceStatusEl = document.getElementById("balance-status");
+  const tideCountdownEl = document.getElementById("tide-countdown");
   const moveCountEl = document.getElementById("move-count");
   const victoryBanner = document.getElementById("victory-banner");
   const victorySummary = document.getElementById("victory-summary");
@@ -1084,6 +1085,8 @@
     if (tideTimer >= TIDE_CYCLE_MS) {
       toggleTideCurrent();
     }
+    const remainingSec = Math.max(0, (TIDE_CYCLE_MS - tideTimer) / 1000);
+    tideCountdownEl.textContent = `${remainingSec.toFixed(1)}s`;
 
     drawConservatoryBackground(time);
     drawPuzzleTray();
