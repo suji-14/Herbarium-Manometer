@@ -9,9 +9,12 @@
   const hydratedCountEl = document.getElementById("hydrated-count");
   const balanceStatusEl = document.getElementById("balance-status");
   const tideCountdownEl = document.getElementById("tide-countdown");
+  const levelTimerEl = document.getElementById("level-timer");
   const contaminationAlertEl = document.getElementById("contamination-alert");
   const moveCountEl = document.getElementById("move-count");
   const victoryBanner = document.getElementById("victory-banner");
+  const outcomeIconEl = document.getElementById("outcome-icon");
+  const outcomeTitleEl = document.getElementById("outcome-title");
   const victorySummary = document.getElementById("victory-summary");
 
   const prevLevelBtn = document.getElementById("prev-level-btn");
@@ -192,6 +195,8 @@
   let moves = 0;
   let score = 0;
   let levelComplete = false;
+  let levelFailed = false;
+  let levelTimeRemaining = 90000;
   let hoverCell = null;
   let hoverControl = null; // { r, c, delta: -1 | 1 }
   let selectedTank = null; // { r, c }
@@ -232,6 +237,8 @@
     cols = def.cols;
     moves = 0;
     levelComplete = false;
+    levelFailed = false;
+    levelTimeRemaining = (90 + currentLevelIdx * 30) * 1000;
     victoryBanner.classList.add("hidden");
 
     tiles = def.grid.map((row, r) =>
@@ -396,15 +403,28 @@
       balanceStatusEl.className = "stat-value status-unbalanced";
     }
 
-    if (allConnected && balanced && !levelComplete) {
+    if (allConnected && balanced && !levelComplete && !levelFailed) {
       levelComplete = true;
       score += Math.max(100, 500 - moves * 10);
       scoreValueEl.textContent = String(score);
       setTimeout(() => {
-        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — Balanced in ${moves} rotations. Score: ${score}`;
+        outcomeIconEl.textContent = "🌺";
+        outcomeTitleEl.textContent = "Conservatory Flourishing";
+        continueBtn.textContent = "Next Conservatory";
+        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — Safe & balanced in ${moves} rotations. Score: ${score}`;
         victoryBanner.classList.remove("hidden");
       }, 450);
     }
+  }
+
+  function triggerGameOver(reason) {
+    if (levelComplete || levelFailed) return;
+    levelFailed = true;
+    outcomeIconEl.textContent = "💥";
+    outcomeTitleEl.textContent = "Conservatory Compromised";
+    continueBtn.textContent = "Retry Conservatory";
+    victorySummary.textContent = reason;
+    victoryBanner.classList.remove("hidden");
   }
 
   function isPressureBalanced() {
@@ -414,7 +434,9 @@
         const t = tiles[r][c];
         if (t.type === "tank") {
           if (!t.powered) return false;
-          tankPsis.push(t.targetPsi || 60);
+          const psi = t.targetPsi || 60;
+          if (psi < 30 || psi > 80) return false; // Must maintain safe pressure
+          tankPsis.push(psi);
         }
       }
     }
@@ -570,7 +592,13 @@
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   nextLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   resetBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
-  continueBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  continueBtn.addEventListener("click", () => {
+    if (levelFailed) {
+      loadLevel(currentLevelIdx);
+    } else {
+      loadLevel(currentLevelIdx + 1);
+    }
+  });
   window.addEventListener("resize", resizeCanvas);
 
   // --- Rendering: Botanical Glass Conservatory ---
@@ -1187,7 +1215,10 @@
     const avgPsi = tankList.reduce((sum, t) => sum + t.psi, 0) / tankList.length;
     let balancedCount = 0;
     const parts = tankList.map((t, i) => {
-      if (t.powered && Math.abs(t.psi - avgPsi) <= 5) balancedCount++;
+      if (t.psi >= 92) {
+        triggerGameOver(`Tank ${i + 1} (${t.label}) burst from extreme overpressure!`);
+      }
+      if (t.powered && t.psi >= 30 && t.psi <= 80 && Math.abs(t.psi - avgPsi) <= 5) balancedCount++;
       return `T${i + 1}:${Math.round(t.psi)}`;
     });
 
@@ -1199,6 +1230,14 @@
   function render(time) {
     const dt = lastTime ? time - lastTime : 16;
     lastTime = time;
+    if (!levelComplete && !levelFailed) {
+      levelTimeRemaining = Math.max(0, levelTimeRemaining - dt);
+      levelTimerEl.textContent = `${Math.ceil(levelTimeRemaining / 1000)}s`;
+      if (levelTimeRemaining <= 0) {
+        triggerGameOver("Time expired before the conservatory pressure could be balanced.");
+      }
+    }
+
     if (LEVELS[currentLevelIdx].tideActive !== false) {
       tideTimer += dt;
       if (tideTimer >= TIDE_CYCLE_MS) {

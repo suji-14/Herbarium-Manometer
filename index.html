@@ -43,6 +43,10 @@
           <span id="balance-status" class="stat-value status-unbalanced">Unbalanced</span>
         </div>
         <div class="stat-pill">
+          <span class="stat-label">Time Left</span>
+          <span id="level-timer" class="stat-value">90s</span>
+        </div>
+        <div class="stat-pill">
           <span class="stat-label">Tide Shift</span>
           <span id="tide-countdown" class="stat-value">10.0s</span>
         </div>
@@ -69,8 +73,8 @@
 
       <div id="victory-banner" class="victory-banner hidden" role="status" aria-live="polite">
         <div class="victory-card">
-          <span class="victory-icon">🌺</span>
-          <h2>Conservatory Flourishing</h2>
+          <span id="outcome-icon" class="victory-icon">🌺</span>
+          <h2 id="outcome-title">Conservatory Flourishing</h2>
           <p id="victory-summary">All botanical specimens hydrated.</p>
           <button id="continue-btn" class="brass-btn primary">Next Conservatory</button>
         </div>
