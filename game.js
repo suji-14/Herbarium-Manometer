@@ -4,6 +4,7 @@
 
   const levelNameEl = document.getElementById("level-name");
   const hydratedCountEl = document.getElementById("hydrated-count");
+  const balanceStatusEl = document.getElementById("balance-status");
   const moveCountEl = document.getElementById("move-count");
   const victoryBanner = document.getElementById("victory-banner");
   const victorySummary = document.getElementById("victory-summary");
@@ -295,6 +296,7 @@
       const nMax = nTile.type === "source" ? 100 : 90;
       nTile.targetPsi = Math.max(minPsi, Math.min(nMax, (nTile.targetPsi || 60) + sharedDelta));
     }
+    recomputeFlow();
   }
 
   function getPorts(tile) {
@@ -356,13 +358,44 @@
 
     hydratedCountEl.textContent = `${poweredTanks} / ${totalTanks}`;
 
-    if (totalTanks > 0 && poweredTanks === totalTanks && !levelComplete) {
+    const allConnected = totalTanks > 0 && poweredTanks === totalTanks;
+    const balanced = isPressureBalanced();
+
+    if (allConnected && balanced) {
+      balanceStatusEl.textContent = "Balanced ✓";
+      balanceStatusEl.className = "stat-value status-balanced";
+    } else if (allConnected) {
+      balanceStatusEl.textContent = "Unbalanced";
+      balanceStatusEl.className = "stat-value status-unbalanced";
+    } else {
+      balanceStatusEl.textContent = "Disconnected";
+      balanceStatusEl.className = "stat-value status-unbalanced";
+    }
+
+    if (allConnected && balanced && !levelComplete) {
       levelComplete = true;
       setTimeout(() => {
-        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — ${moves} rotations.`;
+        victorySummary.textContent = `${LEVELS[currentLevelIdx].name} — Balanced in ${moves} rotations.`;
         victoryBanner.classList.remove("hidden");
       }, 450);
     }
+  }
+
+  function isPressureBalanced() {
+    const tankPsis = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = tiles[r][c];
+        if (t.type === "tank") {
+          if (!t.powered) return false;
+          tankPsis.push(t.targetPsi || 60);
+        }
+      }
+    }
+    if (tankPsis.length === 0) return false;
+    const minPsi = Math.min(...tankPsis);
+    const maxPsi = Math.max(...tankPsis);
+    return maxPsi - minPsi <= 5;
   }
 
   function resizeCanvas() {

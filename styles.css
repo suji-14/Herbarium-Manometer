@@ -103,6 +103,15 @@ body {
   color: var(--text-main);
 }
 
+.status-balanced {
+  color: var(--emerald-glow);
+  text-shadow: 0 0 8px rgba(76, 224, 163, 0.45);
+}
+
+.status-unbalanced {
+  color: #f3c669;
+}
+
 .hud-controls {
   display: flex;
   align-items: center;
