@@ -38,7 +38,8 @@
   // Handcrafted conservatory levels
   const LEVELS = [
     {
-      name: "I · Sunlit Atrium",
+      name: "Level 1 · Tutorial Room",
+      sporesActive: false,
       rows: 4,
       cols: 6,
       grid: [
@@ -48,29 +49,29 @@
           { type: "straight", rot: 1 },
           { type: "tee", rot: 2 },
           { type: "straight", rot: 1 },
-          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid", targetPsi: 60 }
+          { type: "tank", fixed: true, ports: [3], plant: "orchid", label: "Moon Orchid", targetPsi: 70 }
         ],
         [
           { type: "empty" },
           { type: "straight", rot: 0 },
           { type: "empty" },
-          { type: "straight", rot: 1 },
+          { type: "straight", rot: 0 },
           { type: "empty" },
           { type: "empty" }
         ],
         [
           { type: "empty" },
-          { type: "elbow", rot: 3 },
-          { type: "straight", rot: 0 },
+          { type: "elbow", rot: 0 },
+          { type: "straight", rot: 1 },
           { type: "tee", rot: 0 },
-          { type: "straight", rot: 0 },
-          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern", targetPsi: 55 }
+          { type: "straight", rot: 1 },
+          { type: "tank", fixed: true, ports: [3], plant: "fern", label: "Silver Fern", targetPsi: 50 }
         ],
         [
           { type: "empty" },
           { type: "empty" },
           { type: "empty" },
-          { type: "tank", fixed: true, ports: [0], plant: "lotus", label: "Dew Lotus", targetPsi: 50 },
+          { type: "tank", fixed: true, ports: [0], plant: "lotus", label: "Dew Lotus", targetPsi: 60 },
           { type: "empty" },
           { type: "empty" }
         ]
@@ -1093,6 +1094,12 @@
   }
 
   function drawSporeContamination(time) {
+    if (LEVELS[currentLevelIdx].sporesActive === false) {
+      contaminationAlertEl.textContent = "Inactive";
+      contaminationAlertEl.className = "stat-value status-balanced";
+      return;
+    }
+
     let anyContaminated = false;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
