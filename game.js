@@ -900,7 +900,6 @@
     ctx.fillText(`${Math.round(tile.psi)} PSI`, 0, r + 13);
 
     ctx.restore();
-    drawManometerControls(tile);
   }
 
   function drawBotanicalTank(cx, cy, tile, time) {
