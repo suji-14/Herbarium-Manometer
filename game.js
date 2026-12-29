@@ -10,6 +10,7 @@
   const victorySummary = document.getElementById("victory-summary");
 
   const prevLevelBtn = document.getElementById("prev-level-btn");
+  const tideBtn = document.getElementById("tide-btn");
   const resetBtn = document.getElementById("reset-btn");
   const nextLevelBtn = document.getElementById("next-level-btn");
   const continueBtn = document.getElementById("continue-btn");
@@ -184,6 +185,7 @@
   let hoverCell = null;
   let hoverControl = null; // { r, c, delta: -1 | 1 }
   let selectedTank = null; // { r, c }
+  let tideDir = 1; // 1 = Flood (forward), -1 = Ebb (reverse)
 
   // Layout metrics
   let viewW = 0;
@@ -500,6 +502,11 @@
     const allTanks = findAllTanks();
     if (allTanks.length === 0) return;
 
+    if (e.key === "t" || e.key === "T") {
+      toggleTideCurrent();
+      return;
+    }
+
     if (e.key === "Tab") {
       e.preventDefault();
       const idx = selectedTank
@@ -528,6 +535,13 @@
     }
   });
 
+  function toggleTideCurrent() {
+    tideDir = tideDir === 1 ? -1 : 1;
+    tideBtn.textContent = tideDir === 1 ? "Tide: Flood →" : "Tide: Ebb ←";
+    recomputeFlow();
+  }
+
+  tideBtn.addEventListener("click", toggleTideCurrent);
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   nextLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   resetBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
@@ -718,12 +732,12 @@
     ctx.lineWidth = pipeW - 2;
     drawPipePaths(basePorts, armLen);
 
-    // Animated nutrient flow highlight
+    // Animated nutrient flow highlight (direction controlled by tideDir)
     if (tile.powered) {
-      ctx.strokeStyle = "rgba(124, 255, 203, 0.78)";
+      ctx.strokeStyle = tideDir === 1 ? "rgba(124, 255, 203, 0.78)" : "rgba(130, 215, 255, 0.82)";
       ctx.lineWidth = Math.max(4, pipeW * 0.35);
       ctx.setLineDash([8, 10]);
-      ctx.lineDashOffset = -(time * 0.045);
+      ctx.lineDashOffset = -(time * 0.045 * tideDir);
       drawPipePaths(basePorts, armLen);
       ctx.setLineDash([]);
     }
