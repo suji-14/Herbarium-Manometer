@@ -890,7 +890,15 @@
     ctx.stroke();
 
     // Mounted pressure gauge (manometer) on top-right of each tank
-    drawTankPressureGauge(w * 0.34, -h * 0.34, Math.max(11, cellSize * 0.16), tile.pressure, tile.psi, time);
+    drawTankPressureGauge(
+      w * 0.34,
+      -h * 0.34,
+      Math.max(11, cellSize * 0.16),
+      tile.pressure,
+      tile.psi,
+      tile.powered,
+      time
+    );
 
     ctx.restore();
     drawManometerControls(tile);
@@ -929,22 +937,31 @@
     ctx.restore();
   }
 
-  function drawTankPressureGauge(gx, gy, radius, pressureRatio, psi, time) {
+  function getPressureWarning(psi, powered) {
+    if (psi > 80) return "HIGH";
+    if (powered && psi < 30) return "LOW";
+    return null;
+  }
+
+  function drawTankPressureGauge(gx, gy, radius, pressureRatio, psi, powered, time) {
+    const warning = getPressureWarning(psi, powered);
+    const pulse = 0.55 + 0.45 * Math.sin(time * 0.01);
+
     ctx.save();
     ctx.translate(gx, gy);
 
-    // Brass bezel
-    ctx.fillStyle = "#f5efe0";
+    // Brass bezel (pulses red when dangerous)
+    ctx.fillStyle = warning ? "#fdecea" : "#f5efe0";
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#c99e32";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = warning ? `rgba(231, 76, 60, ${pulse})` : "#c99e32";
+    ctx.lineWidth = warning ? 3 : 2.5;
     ctx.stroke();
 
-    // Pressure arc (low -> optimal)
-    ctx.strokeStyle = pressureRatio > 0.5 ? "#2ecc71" : pressureRatio > 0.15 ? "#f39c12" : "#95a5a6";
-    ctx.lineWidth = 2;
+    // Pressure arc (danger red, low amber, or safe emerald)
+    ctx.strokeStyle = warning ? "#e74c3c" : pressureRatio > 0.35 ? "#2ecc71" : "#f39c12";
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.72, Math.PI * 0.75, Math.PI * 2.25);
     ctx.stroke();
@@ -955,7 +972,7 @@
     const jitter = pressureRatio > 0.15 ? Math.sin(time * 0.008) * 0.04 : 0;
     const angle = minAngle + (maxAngle - minAngle) * pressureRatio + jitter;
 
-    ctx.strokeStyle = "#b83227";
+    ctx.strokeStyle = warning ? "#c0392b" : "#b83227";
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -969,10 +986,17 @@
     ctx.fill();
 
     // Live PSI readout below gauge
-    ctx.fillStyle = pressureRatio > 0.5 ? "#7cfccb" : "#c8d6ce";
+    ctx.fillStyle = warning ? "#ff7675" : pressureRatio > 0.35 ? "#7cfccb" : "#c8d6ce";
     ctx.font = `600 ${Math.max(8, Math.floor(radius * 0.65))}px "Segoe UI", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(`${Math.round(psi)}`, 0, radius + 10);
+
+    // Warning badge when pressure is dangerously high or low
+    if (warning) {
+      ctx.fillStyle = `rgba(231, 76, 60, ${0.8 + 0.2 * pulse})`;
+      ctx.font = `700 ${Math.max(8, Math.floor(radius * 0.6))}px "Segoe UI", sans-serif`;
+      ctx.fillText(`⚠ ${warning}`, 0, -radius - 4);
+    }
 
     ctx.restore();
   }
