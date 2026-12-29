@@ -182,6 +182,7 @@
   let levelComplete = false;
   let hoverCell = null;
   let hoverControl = null; // { r, c, delta: -1 | 1 }
+  let selectedTank = null; // { r, c }
 
   // Layout metrics
   let viewW = 0;
@@ -231,7 +232,29 @@
 
     levelNameEl.textContent = def.name;
     moveCountEl.textContent = "0";
+    selectedTank = findAllTanks()[0] || null;
     recomputeFlow();
+  }
+
+  function findAllTanks() {
+    const list = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (tiles[r][c].type === "source" || tiles[r][c].type === "tank") {
+          list.push({ r, c });
+        }
+      }
+    }
+    return list;
+  }
+
+  function adjustTankPressure(r, c, delta) {
+    const tile = tiles[r][c];
+    if (!tile || (tile.type !== "tank" && tile.type !== "source")) return;
+    const minPsi = 20;
+    const maxPsi = tile.type === "source" ? 100 : 90;
+    tile.targetPsi = Math.max(minPsi, Math.min(maxPsi, (tile.targetPsi || 60) + delta));
+    selectedTank = { r, c };
   }
 
   function getPorts(tile) {
@@ -379,16 +402,17 @@
 
     const ctrl = findControlAt(e.clientX, e.clientY);
     if (ctrl) {
-      const tile = tiles[ctrl.r][ctrl.c];
-      const minPsi = 20;
-      const maxPsi = tile.type === "source" ? 100 : 90;
-      tile.targetPsi = Math.max(minPsi, Math.min(maxPsi, (tile.targetPsi || 60) + ctrl.delta));
+      adjustTankPressure(ctrl.r, ctrl.c, ctrl.delta);
       return;
     }
 
     const cell = getCellAt(e.clientX, e.clientY);
     if (!cell) return;
     const tile = tiles[cell.r][cell.c];
+    if (tile.type === "tank" || tile.type === "source") {
+      selectedTank = { r: cell.r, c: cell.c };
+      return;
+    }
     if (tile.fixed || tile.type === "empty") return;
 
     tile.rot = (tile.rot + 1) % 4;
@@ -396,6 +420,39 @@
     moves++;
     moveCountEl.textContent = String(moves);
     recomputeFlow();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (levelComplete) return;
+    const allTanks = findAllTanks();
+    if (allTanks.length === 0) return;
+
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const idx = selectedTank
+        ? allTanks.findIndex((t) => t.r === selectedTank.r && t.c === selectedTank.c)
+        : -1;
+      selectedTank = allTanks[(idx + 1) % allTanks.length];
+      return;
+    }
+
+    if (e.key >= "1" && e.key <= "9") {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx < allTanks.length) {
+        selectedTank = allTanks[idx];
+      }
+      return;
+    }
+
+    if (!selectedTank) selectedTank = allTanks[0];
+
+    if (e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      adjustTankPressure(selectedTank.r, selectedTank.c, 5);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      adjustTankPressure(selectedTank.r, selectedTank.c, -5);
+    }
   });
 
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
@@ -558,10 +615,12 @@
 
     if (tile.type === "empty") return;
     if (tile.type === "source") {
+      drawSelectionRing(cx, cy, tile);
       drawSourceCistern(cx, cy, tile, time);
       return;
     }
     if (tile.type === "tank") {
+      drawSelectionRing(cx, cy, tile);
       drawBotanicalTank(cx, cy, tile, time);
       return;
     }
@@ -612,6 +671,24 @@
     ctx.arc(-pipeW * 0.2, -pipeW * 0.2, pipeW * 0.2, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.restore();
+  }
+
+  function drawSelectionRing(cx, cy, tile) {
+    if (!selectedTank || selectedTank.r !== tile.r || selectedTank.c !== tile.c) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(240, 210, 122, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    roundRect(
+      ctx,
+      cx - cellSize * 0.44,
+      cy - cellSize * 0.44,
+      cellSize * 0.88,
+      cellSize * 0.88,
+      16
+    );
+    ctx.stroke();
     ctx.restore();
   }
 
