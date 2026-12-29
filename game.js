@@ -6,6 +6,7 @@
   const hydratedCountEl = document.getElementById("hydrated-count");
   const balanceStatusEl = document.getElementById("balance-status");
   const tideCountdownEl = document.getElementById("tide-countdown");
+  const contaminationAlertEl = document.getElementById("contamination-alert");
   const moveCountEl = document.getElementById("move-count");
   const victoryBanner = document.getElementById("victory-banner");
   const victorySummary = document.getElementById("victory-summary");
@@ -241,7 +242,8 @@
         powered: false,
         bloom: 0,
         pressure: 0, // normalized 0..1 for gauge needle
-        psi: 0       // live pressure in PSI
+        psi: 0,      // live pressure in PSI
+        contaminated: 0 // remaining frames of spore contamination
       }))
     );
 
@@ -866,7 +868,11 @@
 
   function drawBotanicalTank(cx, cy, tile, time) {
     // Flood pushes pressure into connected tanks; Ebb draws water/pressure back in reverse
-    const targetPsi = tile.powered ? (tideDir === 1 ? (tile.targetPsi || 60) : 15) : 0;
+    let targetPsi = tile.powered ? (tideDir === 1 ? (tile.targetPsi || 60) : 15) : 0;
+    // Spore contamination disrupts pressure stability
+    if (tile.contaminated > 0) {
+      targetPsi = Math.max(10, targetPsi - 22);
+    }
     const rate = tile.powered ? (tideDir === 1 ? 0.045 : 0.025) : 0.035;
     tile.psi += (targetPsi - tile.psi) * rate;
     if (!tile.powered && tile.psi < 0.4) tile.psi = 0;
@@ -1087,6 +1093,16 @@
   }
 
   function drawSporeContamination(time) {
+    let anyContaminated = false;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (tiles[r][c].contaminated > 0) {
+          tiles[r][c].contaminated--;
+          anyContaminated = true;
+        }
+      }
+    }
+
     ctx.save();
     for (const s of spores) {
       s.x += s.vx + Math.sin(time * 0.0012 + s.phase) * 0.00018;
@@ -1098,6 +1114,18 @@
 
       const sx = s.x * viewW;
       const sy = s.y * viewH;
+
+      // Check if spore enters a tank or connected pipe
+      const gc = Math.floor((sx - gridOriginX) / cellSize);
+      const gr = Math.floor((sy - gridOriginY) / cellSize);
+      if (gr >= 0 && gr < rows && gc >= 0 && gc < cols) {
+        const hit = tiles[gr][gc];
+        if (hit.type === "tank" || (hit.type !== "empty" && hit.powered)) {
+          hit.contaminated = 180;
+          anyContaminated = true;
+        }
+      }
+
       const pulse = 0.65 + 0.35 * Math.sin(time * 0.004 + s.phase);
 
       // Outer contamination halo
@@ -1113,6 +1141,14 @@
       ctx.fill();
     }
     ctx.restore();
+
+    if (anyContaminated) {
+      contaminationAlertEl.textContent = "⚠ Spore Alert";
+      contaminationAlertEl.className = "stat-value status-unbalanced";
+    } else {
+      contaminationAlertEl.textContent = "Clear";
+      contaminationAlertEl.className = "stat-value status-balanced";
+    }
   }
 
   let lastTime = 0;
